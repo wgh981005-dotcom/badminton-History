@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>내 배드민턴 대회 기록장</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Pretendard', sans-serif; background-color: #f8fafc; color: #0f172a; }
+    .tab-active { border-bottom: 2px solid #10b981; color: #059669; font-weight: 700; }
+  </style>
+</head>
+<body class="min-h-screen pb-16">
+  <!-- 상단 헤더 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-3xl mx-auto px-4 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="text-2xl">🏸</span>
+        <h1 class="text-lg font-bold text-slate-800">내 배드민턴 대회 기록장</h1>
+      </div>
+      <span class="text-xs bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full font-medium">로컬 자동저장</span>
+    </div>
+    <!-- 탭 네비게이션 -->
+    <nav class="max-w-3xl mx-auto px-4 flex gap-6 text-sm text-slate-500">
+      <button onclick="switchTab('record')" id="tab-record" class="py-3 tab-active">대회 기록 입력</button>
+      <button onclick="switchTab('history')" id="tab-history" class="py-3">내 기록 & 통계</button>
+      <button onclick="switchTab('guideline')" id="tab-guideline" class="py-3">대회 요강 등록/관리</button>
+    </nav>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 pt-6">
+    <!-- 1. 대회 기록 입력 탭 -->
+    <section id="section-record" class="space-y-5">
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+        <h2 class="font-bold text-base text-slate-800">새 경기 결과 기록하기</h2>
+
+        <!-- 대회 검색 -->
+        <div class="relative">
+          <label class="block text-xs font-semibold text-slate-600 mb-1">대회명 검색 *</label>
+          <input type="text" id="search-tournament" placeholder="대회명을 입력하세요 (예: 서울, 전국, 요넥스)"
+                 oninput="filterTournaments()" onfocus="filterTournaments()"
+                 class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <div id="tournament-dropdown" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-56 overflow-y-auto z-30"></div>
+        </div>
+
+        <!-- 자동 입력 영역 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200/70">
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">선택된 대회명</label>
+            <input type="text" id="selected-t-name" readonly placeholder="위에서 대회를 선택하세요"
+                   class="w-full bg-transparent text-sm font-semibold text-slate-800 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">개최일</label>
+            <input type="text" id="selected-t-date" readonly placeholder="-"
+                   class="w-full bg-transparent text-sm font-semibold text-slate-800 focus:outline-none" />
+          </div>
+        </div>
+
+        <!-- 요강 연동 선택 영역 -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">급수 *</label>
+            <select id="select-grade" disabled class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm bg-white disabled:bg-slate-100">
+              <option value="">대회 먼저 선택</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">연령대 *</label>
+            <select id="select-age" disabled class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm bg-white disabled:bg-slate-100">
+              <option value="">대회 먼저 선택</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">종목 *</label>
+            <select id="select-event" disabled class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm bg-white disabled:bg-slate-100">
+              <option value="">대회 먼저 선택</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 결과 및 파트너/메모 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">최종 결과 *</label>
+            <select id="select-result" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="예선탈락">예선탈락</option>
+              <option value="16강">16강</option>
+              <option value="8강">8강</option>
+              <option value="4강">4강</option>
+              <option value="3등">3등</option>
+              <option value="준우승">준우승</option>
+              <option value="우승">우승</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">파트너 / 메모 (선택)</label>
+            <input type="text" id="input-memo" placeholder="예: 홍길동 파트너 / 2승 1패"
+                   class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+
+        <button onclick="saveRecord()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm transition">
+          대회 기록 저장하기
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. 내 기록 & 통계 탭 -->
+    <section id="section-history" class="hidden space-y-5">
+      <div class="grid grid-cols-4 gap-2.5">
+        <div class="bg-white p-3.5 rounded-2xl border border-slate-200 text-center">
+          <div class="text-xs text-slate-500">총 출전</div>
+          <div id="stat-total" class="text-xl font-bold text-slate-800 mt-1">0</div>
+        </div>
+        <div class="bg-white p-3.5 rounded-2xl border border-slate-200 text-center">
+          <div class="text-xs text-slate-500">입상(3등↑)</div>
+          <div id="stat-podium" class="text-xl font-bold text-emerald-600 mt-1">0</div>
+        </div>
+        <div class="bg-white p-3.5 rounded-2xl border border-slate-200 text-center">
+          <div class="text-xs text-slate-500">우승</div>
+          <div id="stat-win" class="text-xl font-bold text-amber-500 mt-1">0</div>
+        </div>
+        <div class="bg-white p-3.5 rounded-2xl border border-slate-200 text-center">
+          <div class="text-xs text-slate-500">입상률</div>
+          <div id="stat-rate" class="text-xl font-bold text-slate-800 mt-1">0%</div>
+        </div>
+      </div>
+
+      <div id="records-list" class="space-y-3"></div>
+    </section>
+
+    <!-- 3. 대회 요강 등록/관리 탭 -->
+    <section id="section-guideline" class="hidden space-y-6">
+      <!-- 자동 텍스트 추출기 -->
+      <div class="bg-emerald-50/70 p-5 rounded-2xl border border-emerald-200 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-sm text-emerald-900">✨ 요강 텍스트 자동 분석기</h2>
+        </div>
+        <textarea id="raw-guideline-text" rows="4"
+                  placeholder="대회 모집 요강 공지글을 복사해서 붙여넣으세요. 대회명, 날짜, 급수(A~초심), 연령대(20~60대), 종목(남복/여복/혼복)을 자동으로 추출해 아래 폼에 채워줍니다."
+                  class="w-full p-3 border border-emerald-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+        <button onclick="parseGuidelineText()" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm transition">
+          요강 자동 추출하기
+        </button>
+      </div>
+
+      <!-- 수동/추출 확인 등록 폼 -->
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+        <h2 class="font-bold text-base text-slate-800">대회 요강 정보 저장</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">대회명 *</label>
+            <input type="text" id="new-t-name" placeholder="예: 2026 서울특별시협회장기 배드민턴대회"
+                   class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">개최일 *</label>
+            <input type="date" id="new-t-date"
+                   class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">허용 급수</label>
+          <div id="checkbox-grades" class="flex flex-wrap gap-2 text-xs"></div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">허용 연령대</label>
+          <div id="checkbox-ages" class="flex flex-wrap gap-2 text-xs"></div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">허용 종목</label>
+          <div id="checkbox-events" class="flex flex-wrap gap-2 text-xs"></div>
+        </div>
+
+        <button onclick="saveTournament()" class="w-full py-3 bg-slate-800 hover:bg-slate-900 text-white font-semibold rounded-xl text-sm transition">
+          대회 요강 저장하기
+        </button>
+      </div>
+
+      <!-- 등록된 대회 요강 목록 (삭제 기능 포함) -->
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-3">
+        <h2 class="font-bold text-base text-slate-800">등록된 대회 요강 목록</h2>
+        <div id="guideline-list" class="divide-y divide-slate-100"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const ALL_GRADES = ['자강', 'A급', 'B급', 'C급', 'D급', '초심'];
+    const ALL_AGES = ['20대', '30대', '40대', '45대', '50대', '55대', '60대'];
+    const ALL_EVENTS = ['남복', '여복', '혼복'];
+
+    const DEFAULT_TOURNAMENTS = [
+      { id: 't1', name: '2026 서울 오픈 배드민턴 챔피언십', date: '2026-04-18', grades: ['자강', 'A급', 'B급', 'C급', 'D급'], ages: ['20대', '30대', '40대', '50대'], events: ['남복', '여복', '혼복'] },
+      { id: 't2', name: '제15회 전국 동호인 배드민턴 대축제', date: '2026-05-09', grades: ['A급', 'B급', 'C급', 'D급', '초심'], ages: ['20대', '30대', '40대', '45대', '50대'], events: ['남복', '여복', '혼복'] },
+      { id: 't3', name: '2026 경기도협회장기 생활체육 배드민턴대회', date: '2026-06-14', grades: ['A급', 'B급', 'C급', 'D급', '초심'], ages: ['30대', '40대', '50대', '60대'], events: ['남복', '여복'] }
+    ];
+
+    let tournaments = JSON.parse(localStorage.getItem('bd_tournaments')) || DEFAULT_TOURNAMENTS;
+    let records = JSON.parse(localStorage.getItem('bd_records')) || [];
+    let selectedTournament = null;
+
+    function initCheckboxes() {
+      renderCheckboxGroup('checkbox-grades', ALL_GRADES, 'grade');
+      renderCheckboxGroup('checkbox-ages', ALL_AGES, 'age');
+      renderCheckboxGroup('checkbox-events', ALL_EVENTS, 'event');
+    }
+
+    function renderCheckboxGroup(containerId, items, name) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = items.map(item => `
+        <label class="cursor-pointer select-none">
+          <input type="checkbox" name="${name}" value="${item}" checked class="peer hidden">
+          <span class="inline-block px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-600 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 font-medium transition">
+            ${item}
+          </span>
+        </label>
+      `).join('');
+    }
+
+    function switchTab(tab) {
+      ['record', 'history', 'guideline'].forEach(t => {
+        document.getElementById(`section-${t}`).classList.toggle('hidden', t !== tab);
+        document.getElementById(`tab-${t}`).classList.toggle('tab-active', t === tab);
+      });
+      if (tab === 'history') renderRecords();
+      if (tab === 'guideline') renderGuidelineList();
+    }
+
+    function filterTournaments() {
+      const q = document.getElementById('search-tournament').value.trim().toLowerCase();
+      const dropdown = document.getElementById('tournament-dropdown');
+      const filtered = tournaments.filter(t => t.name.toLowerCase().includes(q));
+      if (!filtered.length) {
+        dropdown.innerHTML = `<div class="p-3 text-xs text-slate-400">일치하는 대회가 없습니다. '대회 요강 등록/관리' 탭에서 먼저 추가하세요.</div>`;
+      } else {
+        dropdown.innerHTML = filtered.map(t => `
+          <div onclick="selectTournament('${t.id}')" class="p-3 hover:bg-emerald-50 cursor-pointer border-b border-slate-100 last:border-none">
+            <div class="text-sm font-semibold text-slate-800">${t.name}</div>
+            <div class="text-xs text-slate-500 mt-0.5">${t.date} · ${t.events.join('/')}</div>
+          </div>
+        `).join('');
+      }
+      dropdown.classList.remove('hidden');
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#search-tournament') && !e.target.closest('#tournament-dropdown')) {
+        document.getElementById('tournament-dropdown').classList.add('hidden');
+      }
+    });
+
+    function selectTournament(id) {
+      selectedTournament = tournaments.find(t => t.id === id);
+      if (!selectedTournament) return;
+      document.getElementById('search-tournament').value = selectedTournament.name;
+      document.getElementById('selected-t-name').value = selectedTournament.name;
+      document.getElementById('selected-t-date').value = selectedTournament.date;
+      document.getElementById('tournament-dropdown').classList.add('hidden');
+
+      fillSelect('select-grade', selectedTournament.grades);
+      fillSelect('select-age', selectedTournament.ages);
+      fillSelect('select-event', selectedTournament.events);
+    }
+
+    function fillSelect(id, options) {
+      const sel = document.getElementById(id);
+      sel.disabled = false;
+      sel.innerHTML = options.map(o => `<option value="${o}">${o}</option>`).join('');
+    }
+
+    function saveRecord() {
+      if (!selectedTournament) return alert('먼저 대회를 검색해 선택해 주세요.');
+      const newRec = {
+        id: 'r_' + Date.now(),
+        tournamentName: selectedTournament.name,
+        date: selectedTournament.date,
+        grade: document.getElementById('select-grade').value,
+        age: document.getElementById('select-age').value,
+        event: document.getElementById('select-event').value,
+        result: document.getElementById('select-result').value,
+        memo: document.getElementById('input-memo').value.trim()
+      };
+      records.unshift(newRec);
+      localStorage.setItem('bd_records', JSON.stringify(records));
+      document.getElementById('input-memo').value = '';
+      alert('대회 기록이 저장되었습니다!');
+      switchTab('history');
+    }
+
+    function deleteRecord(id) {
+      if (!confirm('이 기록을 삭제할까요?')) return;
+      records = records.filter(r => r.id !== id);
+      localStorage.setItem('bd_records', JSON.stringify(records));
+      renderRecords();
+    }
+
+    function renderRecords() {
+      const total = records.length;
+      const podium = records.filter(r => ['3등', '준우승', '우승'].includes(r.result)).length;
+      const win = records.filter(r => r.result === '우승').length;
+      const rate = total ? Math.round((podium / total) * 100) : 0;
+
+      document.getElementById('stat-total').textContent = total;
+      document.getElementById('stat-podium').textContent = podium;
+      document.getElementById('stat-win').textContent = win;
+      document.getElementById('stat-rate').textContent = rate + '%';
+
+      const list = document.getElementById('records-list');
+      if (!total) {
+        list.innerHTML = `<div class="bg-white p-8 rounded-2xl border border-slate-200 text-center text-sm text-slate-400">아직 저장된 대회 기록이 없습니다.</div>`;
+        return;
+      }
+      list.innerHTML = records.map(r => {
+        const badgeColor = r.result === '우승' ? 'bg-amber-100 text-amber-800'
+                         : ['준우승', '3등'].includes(r.result) ? 'bg-emerald-100 text-emerald-800'
+                         : 'bg-slate-100 text-slate-700';
+        return `
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 flex items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${badgeColor}">${r.result}</span>
+                <span class="text-xs text-slate-400">${r.date}</span>
+              </div>
+              <div class="font-bold text-sm text-slate-800 mt-1.5">${r.tournamentName}</div>
+              <div class="text-xs text-slate-500 mt-1">${r.age} · ${r.grade} · ${r.event} ${r.memo ? `(${r.memo})` : ''}</div>
+            </div>
+            <button onclick="deleteRecord('${r.id}')" class="text-xs text-slate-400 hover:text-rose-500 px-2 py-1">삭제</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function parseGuidelineText() {
+      const text = document.getElementById('raw-guideline-text').value.trim();
+      if (!text) return alert('요강 텍스트를 먼저 붙여넣어 주세요.');
+
+      const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+      if (lines.length) document.getElementById('new-t-name').value = lines[0].slice(0, 60);
+
+      const dateMatch = text.match(/(20\d{2})[.\-\/년\s]+(\d{1,2})[.\-\/월\s]+(\d{1,2})/);
+      if (dateMatch) {
+        const y = dateMatch[1];
+        const m = dateMatch[2].padStart(2, '0');
+        const d = dateMatch[3].padStart(2, '0');
+        document.getElementById('new-t-date').value = `${y}-${m}-${d}`;
+      }
+
+      document.querySelectorAll('input[name="grade"]').forEach(cb => {
+        const key = cb.value.replace('급', '');
+        cb.checked = text.includes(key);
+      });
+      document.querySelectorAll('input[name="age"]').forEach(cb => {
+        cb.checked = text.includes(cb.value);
+      });
+      document.querySelectorAll('input[name="event"]').forEach(cb => {
+        const alt = cb.value === '남복' ? '남자복식' : cb.value === '여복' ? '여자복식' : '혼합복식';
+        cb.checked = text.includes(cb.value) || text.includes(alt);
+      });
+      alert('요강 텍스트에서 대회 정보를 추출했습니다. 내용을 확인 후 저장하세요.');
+    }
+
+    function saveTournament() {
+      const name = document.getElementById('new-t-name').value.trim();
+      const date = document.getElementById('new-t-date').value;
+      const grades = [...document.querySelectorAll('input[name="grade"]:checked')].map(el => el.value);
+      const ages = [...document.querySelectorAll('input[name="age"]:checked')].map(el => el.value);
+      const events = [...document.querySelectorAll('input[name="event"]:checked')].map(el => el.value);
+
+      if (!name || !date) return alert('대회명과 개최일을 입력해 주세요.');
+      if (!grades.length || !ages.length || !events.length) return alert('급수, 연령대, 종목을 각각 1개 이상 선택해 주세요.');
+
+      tournaments.unshift({ id: 't_' + Date.now(), name, date, grades, ages, events });
+      localStorage.setItem('bd_tournaments', JSON.stringify(tournaments));
+
+      // 입력창 자동 초기화
+      document.getElementById('raw-guideline-text').value = '';
+      document.getElementById('new-t-name').value = '';
+      document.getElementById('new-t-date').value = '';
+      initCheckboxes();
+      renderGuidelineList();
+      alert('대회 요강이 저장되었으며 입력창이 초기화되었습니다.');
+    }
+
+    function deleteTournament(id) {
+      if (!confirm('이 대회 요강을 삭제할까요?')) return;
+      tournaments = tournaments.filter(t => t.id !== id);
+      localStorage.setItem('bd_tournaments', JSON.stringify(tournaments));
+      renderGuidelineList();
+    }
+
+    function renderGuidelineList() {
+      const el = document.getElementById('guideline-list');
+      if (!tournaments.length) {
+        el.innerHTML = `<div class="py-4 text-center text-xs text-slate-400">등록된 대회 요강이 없습니다.</div>`;
+        return;
+      }
+      el.innerHTML = tournaments.map(t => `
+        <div class="py-3 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-semibold text-slate-800">${t.name}</div>
+            <div class="text-xs text-slate-500 mt-0.5">${t.date} · ${t.grades.join(',')} · ${t.ages.join(',')} · ${t.events.join(',')}</div>
+          </div>
+          <button onclick="deleteTournament('${t.id}')" class="text-xs text-rose-500 hover:bg-rose-50 px-2.5 py-1.5 rounded-lg font-medium shrink-0">삭제</button>
+        </div>
+      `).join('');
+    }
+
+    initCheckboxes();
+    renderGuidelineList();
+  </script>
+</body>
+</html>
